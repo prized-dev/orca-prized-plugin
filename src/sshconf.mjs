@@ -8,11 +8,17 @@
 //   Host ID
 //       ProxyCommand '…/prized-orca' proxy ID                    refuse while asleep, wake an idle pause
 //       ClearAllForwardings no                                  see below
+//       ExitOnForwardFailure no                                 see below
 //   Include "…/.config/prized/sandboxes/ID/ssh_config"         everything else, as the CLI wrote it
 //
 // A sandbox refuses every port forward itself. The CLI's file also drops them in the local ssh, and
 // then the forward Orca tries first never listens: Orca waits 30 s for it on every connect. Left to
 // the sandbox, the refusal comes at once and Orca takes its stdio bridge.
+//
+// The price: forwards in the user's own ssh config (a Host * block) now apply here too. A LocalForward
+// takes its port on this machine while Orca is connected. A RemoteForward is stopped by the sandbox
+// alone, no longer by the local ssh as well; ExitOnForwardFailure no keeps that refusal from ending
+// the connection.
 //
 // ~/.ssh/config gets one line, at the top: Include "~/.prized-orca/ssh_config" (setup adds it, with
 // the user's OK, and uninstall takes it out).
@@ -48,6 +54,7 @@ export function renderInclude(state, adapter) {
       `Host ${id}`,
       `    ProxyCommand ${proxyCommandFor(adapter, id)}`,
       "    ClearAllForwardings no",
+      "    ExitOnForwardFailure no",
       `Include "${checkPlainPath(entry.cliConfig, "the prized CLI's ssh_config")}"`,
     );
   }

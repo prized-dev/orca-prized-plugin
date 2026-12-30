@@ -151,7 +151,7 @@ describe("a workspace on a Prized sandbox", { skip, concurrency: false }, () => 
     assert.deepEqual(fs.readdirSync(env.TMPDIR), [], "the bundle's temporary directory is gone");
 
     const include = fs.readFileSync(path.join(home, ".prized-orca", "ssh_config"), "utf8");
-    assert.ok(include.includes(`Match originalhost ${id} exec "'${home}/.prized-orca/bin/prized-orca' cert-hook ${id}"\nHost ${id}\n    ProxyCommand '${home}/.prized-orca/bin/prized-orca' proxy ${id}\n    ClearAllForwardings no\nInclude "${home}/.config/prized/sandboxes/${id}/ssh_config"`));
+    assert.ok(include.includes(`Match originalhost ${id} exec "'${home}/.prized-orca/bin/prized-orca' cert-hook ${id}"\nHost ${id}\n    ProxyCommand '${home}/.prized-orca/bin/prized-orca' proxy ${id}\n    ClearAllForwardings no\n    ExitOnForwardFailure no\nInclude "${home}/.config/prized/sandboxes/${id}/ssh_config"`));
   });
 
   test("Orca's ssh connection reaches the checkout, as the sandbox user", async () => {
@@ -199,6 +199,15 @@ describe("a workspace on a Prized sandbox", { skip, concurrency: false }, () => 
     } finally {
       child.kill();
     }
+  });
+
+  test("a forward in the user's own Host * that the sandbox refuses doesn't end Orca's connection", async () => {
+    const configFile = path.join(root, "ssh_config with forwards");
+    const own = "Host *\n    RemoteForward 45872 127.0.0.1:22\n    ExitOnForwardFailure yes\n";
+    fs.writeFileSync(configFile, `${fs.readFileSync(ssh.configFile, "utf8")}\n${own}`);
+    const r = await orcaSsh(created.connection.target, "echo connected", { configFile, env });
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(r.stdout.trim(), "connected");
   });
 
   test("sleep: suspend pauses the sandbox, and a reconnect is refused instead of waking it", async () => {

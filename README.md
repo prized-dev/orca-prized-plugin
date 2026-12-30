@@ -39,7 +39,7 @@ You need Orca 1.4.245 or later on macOS or Linux, Node.js 22 or later, Git, Open
 | --- | --- |
 | Create | Creates a sandbox (`prized-agent-v1`: Ubuntu 24.04 with Git, Node.js, Claude Code and Codex), uploads the exact commit Orca picked as a Git bundle (no Git credential goes in), checks it out on the workspace branch in `/home/prized/work/<repo>` with your Git name and email and your repository's HTTPS address as `origin`, opens a shell once with your login, and checks the SSH connection Orca will use. If a step fails, or you cancel in Orca, it deletes the sandbox. |
 | Suspend VM (right-click the workspace; **Sleep** in older versions) | Orca first closes the workspace's terminals and agents. Then the plugin pauses the sandbox: its memory, files and the processes still running (a tmux session, or a process started with `setsid`) are kept, and only storage is billed. Orca's reconnects are refused while it sleeps, so nothing wakes it by accident. |
-| Wake (open the workspace) | Resumes the sandbox; the processes kept at sleep carry on. In Orca 1.4.327 a terminal that was open before shows `terminal_not_started`: open a new one, and `tmux attach` there. |
+| Wake (open the workspace) | Resumes the sandbox; the processes kept at sleep carry on. In Orca 1.4.327 a terminal that was open before shows `terminal_not_started`: open a new one, and `tmux attach` there. With v0.1.0 of the plugin, Orca takes up to 40 seconds to connect after a wake. |
 | Remove Project from Orca (right-click the workspace) | First copies what the workspace has that your computer doesn't into your local repository, as branches under `prized-orca/saved/<sandbox id>/` (a sleeping workspace is woken for this). Then deletes the sandbox. If the copy fails, the sandbox is kept and Orca reports the failure ([Push your work](#push-your-work)). A Prized Sandbox workspace is its project's primary checkout, so Orca offers this instead of Delete Worktree. |
 
 In Orca 1.4.327 the right-click menu is only in the sidebar's **Workspaces** view: if it shows **Threads**, switch under **Thread options > Show**.
@@ -95,7 +95,7 @@ Pass them to setup (`setup --vcpu 4`), or edit `~/.prized-orca/config.json`. New
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `--template` | `prized-agent-v1` | Sandbox template (`prized sandbox templates`). `prized-docker-v1` has Docker, but no Claude Code or Codex: install one with `npm i -g` in the workspace |
+| `--template` | `prized-agent-v1` | Sandbox template (`prized sandbox templates`). `prized-docker-v1` has Docker and needs a Prized workspace that has paid in; it has no Claude Code or Codex: install one with `npm i -g` in the workspace |
 | `--vcpu`, `--memory-gb`, `--disk-gb` | 2, 4, 10 | Sandbox size |
 | `--auto-pause-min` | 30 | Pause after this many idle minutes; 0 turns it off |
 | `--max-runtime-min` | 10080 | Delete after this many minutes of running (7 days); on a paid plan each wake restarts the clock. Refused above your workspace's limit, the plugin uses that limit instead |
@@ -105,8 +105,8 @@ Pass them to setup (`setup --vcpu 4`), or edit `~/.prized-orca/config.json`. New
 - The workspace's agents start signed out. Sign Claude Code or Codex in from the workspace's terminal the first time; each new workspace is a fresh sandbox.
 - Orca installs its own server in each new sandbox on the first connection, which can take a few minutes.
 - The connection carries no port forwarding, so Orca's port forwards don't reach a sandbox. `prized sandbox port <id> <port>` gives an https URL for a port instead.
-- No root: agents run as `prized`, without sudo. Docker needs the `prized-docker-v1` template ([Settings](#settings)).
-- On an `orca serve` machine the plugin installs only with `ORCA_SERVE_RUNTIME=electron`, and Orca 1.4.327 has no way to start a worker on it there. Use the desktop app.
+- No root: agents run as `prized`, without sudo. Docker needs the `prized-docker-v1` template and a Prized workspace that has paid in ([Settings](#settings)).
+- On a Linux `orca serve` machine the plugin installs only with `ORCA_SERVE_RUNTIME=electron`, and Orca 1.4.327 has no way to start a worker on it there. Use the desktop app.
 - The repository's history has to bundle to 100 MB or less.
 - Sandboxes run in Oregon (`us-west-2`).
 - On the free tier a sandbox is 2 vCPU and 4 GB at most and runs 60 minutes in all, then it is deleted; paused time doesn't count ([Free tier](https://prized.dev/docs/sandboxes?via=orca#free-tier)). For agents that run for hours, add a Prized box as an SSH host instead: [Run Orca's agents on a Prized box](https://prized.dev/docs/orca?via=orca).
