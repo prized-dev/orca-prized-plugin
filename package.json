@@ -1,6 +1,6 @@
 {
   "name": "orca-prized-plugin",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "An Orca plugin that runs each workspace in its own Prized sandbox over SSH, paused with its memory while the workspace sleeps.",
   "type": "module",

@@ -548,7 +548,9 @@ describe("a workspace on a Prized sandbox", { skip, concurrency: false }, () => 
     assert.match(r.stderr, new RegExp(`deleted ${made[0].id}`), "the delete was answered before the exit");
     assert.deepEqual(state(), {});
     const log = fs.readFileSync(path.join(home, ".prized-orca", "lifecycle.log"), "utf8");
-    assert.match(log, new RegExp(`"cmd":"create","ok":false,"cancelled":"SIGTERM","sandbox":"${made[0].id}","instance":"orca-cancel-2"`));
+    // Cancel stops the CLI and the plugin at the same moment, so the CLI's failure may be seen first.
+    const cancelled = `"cancelled":"SIGTERM","sandbox":"${made[0].id}","instance":"orca-cancel-2"`;
+    assert.match(log, new RegExp(`"cmd":"create","ok":false,(${cancelled}|"ms":\\d+,"error":"could not open a shell in ${made[0].id})`));
   });
 
   test("a definite refusal makes nothing, so nothing is deleted and the exit is quick", async () => {

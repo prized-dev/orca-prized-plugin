@@ -2,7 +2,7 @@
 
 Run each [Orca](https://www.onorca.dev) workspace in its own [Prized sandbox](https://prized.dev/docs/sandboxes?via=orca). Orca reaches the sandbox over SSH and runs your agents there. Suspend the workspace and Orca closes its terminals, then the sandbox pauses with its memory and files, so a tmux session in it carries on when you wake it.
 
-Status: experimental. On December 30, 2026 it ran in the Orca 1.4.327 desktop app on Linux against real sandboxes: create, work in Orca's terminal over SSH, a dropped connection, `pull`, suspend, wake and remove. Not tried there: a signed-in agent, and macOS.
+Status: experimental. On December 30, 2026 v0.1.0 ran in the Orca 1.4.327 desktop app on Linux against real sandboxes: create, work in Orca's terminal over SSH, a dropped connection, `pull`, suspend, wake and remove. Not tried there: a signed-in agent, and macOS.
 
 ## Set up
 
@@ -24,10 +24,10 @@ You need Orca 1.4.245 or later on macOS or Linux, Node.js 22 or later, Git, Open
 3. Run setup. It checks the CLI and the key, installs the adapter in `~/.prized-orca`, and asks before it adds one line to `~/.ssh/config`.
 
    ```bash
-   npx -y github:prized-dev/orca-prized-plugin#v0.1.0 setup
+   npx -y github:prized-dev/orca-prized-plugin#v0.1.1 setup
    ```
 
-4. In Orca, turn on **Settings > Experimental > Cloud VM**. Then install the plugin: press **Open in Orca** on [its page](https://www.onorca.dev/plugins/prized-dev/orca-prized-plugin), or use **Settings > Plugins > Add plugin > From a Git URL…** with `https://github.com/prized-dev/orca-prized-plugin.git#v0.1.0`. Press **Enable plugin** after the install.
+4. In Orca, turn on **Settings > Experimental > Cloud VM**. Then install the plugin: press **Open in Orca** on [its page](https://www.onorca.dev/plugins/prized-dev/orca-prized-plugin), or use **Settings > Plugins > Add plugin > From a Git URL…** with `https://github.com/prized-dev/orca-prized-plugin.git#v0.1.1`. Press **Enable plugin** after the install.
 
 5. Create a workspace and pick **Prized Sandbox** under **Run on > Per-Workspace Environment**. Orca lists that entry only while **Run on** is this computer, so switch **Run on** back to it if it shows a sandbox. If Orca says "The VM is up, but its environment checks failed" because the agents are signed out or a push to `origin` was refused, press **Open anyway**: no credential goes into the sandbox, so both are expected. **Dismiss** deletes the sandbox.
 
@@ -39,7 +39,7 @@ You need Orca 1.4.245 or later on macOS or Linux, Node.js 22 or later, Git, Open
 | --- | --- |
 | Create | Creates a sandbox (`prized-agent-v1`: Ubuntu 24.04 with Git, Node.js, Claude Code and Codex), uploads the exact commit Orca picked as a Git bundle (no Git credential goes in), checks it out on the workspace branch in `/home/prized/work/<repo>` with your Git name and email and your repository's HTTPS address as `origin`, opens a shell once with your login, and checks the SSH connection Orca will use. If a step fails, or you cancel in Orca, it deletes the sandbox. |
 | Suspend VM (right-click the workspace; **Sleep** in older versions) | Orca first closes the workspace's terminals and agents. Then the plugin pauses the sandbox: its memory, files and the processes still running (a tmux session, or a process started with `setsid`) are kept, and only storage is billed. Orca's reconnects are refused while it sleeps, so nothing wakes it by accident. |
-| Wake (open the workspace) | Resumes the sandbox; the processes kept at sleep carry on. In Orca 1.4.327 a terminal that was open before shows `terminal_not_started`: open a new one, and `tmux attach` there. With v0.1.0 of the plugin, Orca takes up to 40 seconds to connect after a wake. |
+| Wake (open the workspace) | Resumes the sandbox; the processes kept at sleep carry on. In Orca 1.4.327 a terminal that was open before shows `terminal_not_started`: open a new one, and `tmux attach` there. If Orca takes 30 seconds or more to connect, v0.1.0 is still installed: run setup again (step 3 above). |
 | Remove Project from Orca (right-click the workspace) | First copies what the workspace has that your computer doesn't into your local repository, as branches under `prized-orca/saved/<sandbox id>/` (a sleeping workspace is woken for this). Then deletes the sandbox. If the copy fails, the sandbox is kept and Orca reports the failure ([Push your work](#push-your-work)). A Prized Sandbox workspace is its project's primary checkout, so Orca offers this instead of Delete Worktree. |
 
 In Orca 1.4.327 the right-click menu is only in the sidebar's **Workspaces** view: if it shows **Threads**, switch under **Thread options > Show**.
