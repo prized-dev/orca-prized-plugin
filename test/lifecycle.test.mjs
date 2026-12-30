@@ -5,14 +5,15 @@
 // sshd are the real OpenSSH, with a sshd set up like a sandbox guest. Every path has a space in it.
 
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
+import net from "node:net";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
 import { API_KEY, startFakeApi } from "./fake-api.mjs";
 import { machineLabel } from "../src/commands.mjs";
 import { PKG, allText, haveSshKit, makeRepo, makeSshdKit, runAdapter, sh, tempDir, testEnv } from "./helpers.mjs";
-import { checkoutModeFailure, orcaSsh, orcaSshExit, parseRecipe, parseResult, payload, resumeIntegrityError, runPhase } from "./orca-harness.mjs";
+import { checkoutModeFailure, orcaSsh, orcaSshArgs, orcaSshExit, parseRecipe, parseResult, payload, resumeIntegrityError, runPhase } from "./orca-harness.mjs";
 
 const kit = haveSshKit();
 const skip = kit ? false : "needs ssh, ssh-keygen, setpriv and sshd (/usr/sbin/sshd)";
@@ -150,7 +151,7 @@ describe("a workspace on a Prized sandbox", { skip, concurrency: false }, () => 
     assert.deepEqual(fs.readdirSync(env.TMPDIR), [], "the bundle's temporary directory is gone");
 
     const include = fs.readFileSync(path.join(home, ".prized-orca", "ssh_config"), "utf8");
-    assert.ok(include.includes(`Match originalhost ${id} exec "'${home}/.prized-orca/bin/prized-orca' cert-hook ${id}"\nHost ${id}\n    ProxyCommand '${home}/.prized-orca/bin/prized-orca' proxy ${id}\nInclude "${home}/.config/prized/sandboxes/${id}/ssh_config"`));
+    assert.ok(include.includes(`Match originalhost ${id} exec "'${home}/.prized-orca/bin/prized-orca' cert-hook ${id}"\nHost ${id}\n    ProxyCommand '${home}/.prized-orca/bin/prized-orca' proxy ${id}\n    ClearAllForwardings no\nInclude "${home}/.config/prized/sandboxes/${id}/ssh_config"`));
   });
 
   test("Orca's ssh connection reaches the checkout, as the sandbox user", async () => {
@@ -161,6 +162,43 @@ describe("a workspace on a Prized sandbox", { skip, concurrency: false }, () => 
     const bg = await orcaSsh(t, "nohup sleep 600 >/dev/null 2>&1 & echo $!", ssh);
     assert.equal(bg.status, 0, bg.stderr);
     started.push(Number(bg.stdout.trim()));
+  });
+
+  // Orca tries a port forward to its server in the sandbox before its stdio bridge. Dropped by the
+  // local ssh, that forward never listens and Orca waits 30 s for it on every connect.
+  test("Orca's port forward is refused by the sandbox at once, not dropped by the local ssh", async () => {
+    const port = await new Promise((resolve) => {
+      const server = net.createServer().listen(0, "127.0.0.1", () => {
+        const free = server.address().port;
+        server.close(() => resolve(free));
+      });
+    });
+    const args = orcaSshArgs(created.connection.target, { configFile: ssh.configFile });
+    args.splice(args.indexOf("--"), 0, "-N", "-L", `127.0.0.1:${port}:127.0.0.1:6800`);
+    const child = spawn("ssh", args, { env, stdio: ["ignore", "ignore", "pipe"] });
+    try {
+      let stderr = "";
+      child.stderr.on("data", (c) => (stderr += c));
+      const dial = () =>
+        new Promise((resolve) => {
+          const socket = net.connect(port, "127.0.0.1");
+          let connected = false;
+          socket.on("connect", () => (connected = true));
+          socket.on("error", () => {});
+          socket.on("close", () => resolve(connected));
+        });
+      const until = Date.now() + 10_000;
+      while (!(await dial())) {
+        assert.ok(Date.now() < until, `the forward never listened: ${stderr}`);
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      while (!/administratively prohibited/.test(stderr)) {
+        assert.ok(Date.now() < until, `the sandbox didn't refuse the forward: ${stderr}`);
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+    } finally {
+      child.kill();
+    }
   });
 
   test("sleep: suspend pauses the sandbox, and a reconnect is refused instead of waking it", async () => {

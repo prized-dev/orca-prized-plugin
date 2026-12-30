@@ -7,7 +7,12 @@
 //   Match originalhost ID exec "'…/prized-orca' cert-hook ID"   renew the certificate before ssh loads it
 //   Host ID
 //       ProxyCommand '…/prized-orca' proxy ID                    refuse while asleep, wake an idle pause
+//       ClearAllForwardings no                                  see below
 //   Include "…/.config/prized/sandboxes/ID/ssh_config"         everything else, as the CLI wrote it
+//
+// A sandbox refuses every port forward itself. The CLI's file also drops them in the local ssh, and
+// then the forward Orca tries first never listens: Orca waits 30 s for it on every connect. Left to
+// the sandbox, the refusal comes at once and Orca takes its stdio bridge.
 //
 // ~/.ssh/config gets one line, at the top: Include "~/.prized-orca/ssh_config" (setup adds it, with
 // the user's OK, and uninstall takes it out).
@@ -42,6 +47,7 @@ export function renderInclude(state, adapter) {
       `Match originalhost ${id} exec "${certHookFor(adapter, id)}"`,
       `Host ${id}`,
       `    ProxyCommand ${proxyCommandFor(adapter, id)}`,
+      "    ClearAllForwardings no",
       `Include "${checkPlainPath(entry.cliConfig, "the prized CLI's ssh_config")}"`,
     );
   }

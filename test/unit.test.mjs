@@ -118,7 +118,7 @@ describe("ssh files", () => {
       { sandboxes: { sbx_00000000000000aa: { cliConfig: "/h/.config/prized/sandboxes/sbx_00000000000000aa/ssh_config" }, sbx_bb: { asleep: true } } },
       "/h/.prized-orca/bin/prized-orca",
     );
-    assert.match(text, /\nMatch originalhost sbx_00000000000000aa exec "'\/h\/.prized-orca\/bin\/prized-orca' cert-hook sbx_00000000000000aa"\nHost sbx_00000000000000aa\n {4}ProxyCommand '\/h\/.prized-orca\/bin\/prized-orca' proxy sbx_00000000000000aa\nInclude "\/h\/.config\/prized\/sandboxes\/sbx_00000000000000aa\/ssh_config"\n/);
+    assert.match(text, /\nMatch originalhost sbx_00000000000000aa exec "'\/h\/.prized-orca\/bin\/prized-orca' cert-hook sbx_00000000000000aa"\nHost sbx_00000000000000aa\n {4}ProxyCommand '\/h\/.prized-orca\/bin\/prized-orca' proxy sbx_00000000000000aa\n {4}ClearAllForwardings no\nInclude "\/h\/.config\/prized\/sandboxes\/sbx_00000000000000aa\/ssh_config"\n/);
     assert.doesNotMatch(text, /sbx_bb/, "no block until the CLI has written its files");
   });
 
